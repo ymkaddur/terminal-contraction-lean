@@ -120,3 +120,21 @@ chosen independently of the probes. That distributional step is standard and is 
 drives the mean square is still exact, but the lower tail can be heavy: two equal weights give a zero reading with
 probability $1/2$. The guarantee survives closed-loop use only if the probe randomness never influences what is
 computed. If an abstention decision depends on the probes, later readers can depend on them too.
+
+## Deterministic rounding of an accumulator can drift linearly ([`RoundingDrift.lean`](RoundingDrift.lean))
+
+An accumulator stored on the grid $\Delta\mathbb Z$ is updated by $s_{t+1}=q_t(s_t+u_t)$, where each $q_t$ is any
+deterministic rounding rule with values in $\Delta\mathbb Z$ and $q_t(0)=0$. The rule may depend on $t$, so this covers
+round-to-nearest, any tie-breaking and any deterministic dither sequence (for example a Weyl sequence) applied inside $q_t$.
+
+| Class | Statement | Lean name |
+|-------|-----------|-----------|
+| `[L-known]` | The accumulated error $s_T-\sum_t u_t$ is the sum of the local defects $q_t(x_t)-x_t$ with $x_t=s_t+u_t$; every sequence of pre-rounding values is produced by some inputs | `acc_error`, `steer`, `acc_steer`, `realize` |
+| `[L]` | At the half step every such rule makes a defect of size at least $\Delta/2$ | `half_step_defect` |
+| `[L]` | **Linear drift.** For every rule and horizon $T$, pre-rounding values in $\{0,\Delta/2\}$ chosen with knowledge of the rule give an accumulated error of absolute value at least $\Delta T/4$ | `deterministic_drift` |
+| `example` | Round-to-nearest satisfies the hypotheses | `nearest_is_instance` |
+
+**Scope.** This is a worst case over inputs chosen with knowledge of the rule. It does not contradict good average
+behaviour of deterministic dither on particular data. A worst-case bound of order $\sqrt T\,\Delta$ needs defects that form
+a martingale difference sequence, as stochastic rounding provides (Connolly, Higham and Mary, SIAM J. Sci. Comput. 2021);
+that probabilistic statement is not formalized here.
