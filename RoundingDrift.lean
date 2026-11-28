@@ -12,7 +12,15 @@ deterministic dither sequence (for example a Weyl sequence) applied inside `q_t`
 * `realize`: any sequence of pre-rounding values is produced by some input sequence;
 * `half_step_defect`: at the half step every rule makes a defect of size at least `Δ / 2`;
 * `deterministic_drift`: for every rule and horizon `T` some inputs make the accumulated error at
-  least `Δ T / 4` in absolute value.
+  least `Δ T / 4` in absolute value;
+* `defect_spread`, `deterministic_drift_sharp`: without assuming `q_t 0 = 0`, the defects meet
+  every residue class modulo `Δ`, which raises the bound to `(Δ - ε) T / 2` for every `ε > 0`;
+* `nearest_defect_le`, `nearest_drift_le`: round-to-nearest never exceeds `Δ T / 2`, so the sharp
+  constant is attained.
+
+The rules here are memoryless: `q_t` sees only the step and the current value. Error feedback
+(sigma-delta, compensated summation) escapes the bound by keeping an extra exact register of the
+accumulated defect; quantizing that register to a grid `Δ'` brings the bound back at scale `Δ'`.
 
 So no deterministic rule admits a worst-case bound of order `√T Δ`. Bounds of that order are
 available for stochastic rounding because its defects form a martingale difference sequence,
@@ -149,5 +157,87 @@ theorem nearest_is_instance (Δ : ℝ) :
     (∀ t x, ∃ m : ℤ, q t x = m * Δ) ∧ (∀ t, q t 0 = 0) := by
   intro q
   exact ⟨fun t x => ⟨round (x / Δ), rfl⟩, fun t => by simp [q]⟩
+
+/-- Defects of a rule with values in `Δ ℤ` meet every residue class modulo `Δ`, so for every
+`ε > 0` two defects lie at least `Δ - ε` apart. No hypothesis on `q 0` is needed. -/
+theorem defect_spread (Δ : ℝ) (hΔ : 0 < Δ) (q : ℝ → ℝ) (grid : ∀ x, ∃ m : ℤ, q x = m * Δ)
+    (ε : ℝ) (hε : 0 < ε) :
+    ∃ xp xm : ℝ, Δ - ε ≤ (q xp - xp) - (q xm - xm) := by
+  by_contra hne
+  push Not at hne
+  set d : ℝ → ℝ := fun x => q x - x with hd_def
+  have hbdd : BddAbove (Set.range d) := ⟨d 0 + Δ, by
+    rintro _ ⟨x, rfl⟩
+    have := hne x 0
+    simp only [hd_def] at this ⊢
+    linarith⟩
+  set S := sSup (Set.range d)
+  have hle : ∀ x, d x ≤ S := fun x => le_csSup hbdd ⟨x, rfl⟩
+  have hge : ∀ x, S ≤ d x + (Δ - ε) := fun x =>
+    csSup_le ⟨d 0, 0, rfl⟩ (by
+      rintro _ ⟨y, rfl⟩
+      have := hne y x
+      simp only [hd_def] at this ⊢
+      linarith)
+  obtain ⟨k, hk⟩ := grid (-(S + ε / 2))
+  have hd : d (-(S + ε / 2)) = k * Δ + (S + ε / 2) := by
+    simp only [hd_def, hk]
+    ring
+  rcases le_or_gt 0 k with h0 | h0
+  · have h1 : (0 : ℝ) ≤ k * Δ := mul_nonneg (by exact_mod_cast h0) hΔ.le
+    have h2 := hle (-(S + ε / 2))
+    linarith
+  · have hk' : k ≤ -1 := by omega
+    have hk1 : (k : ℝ) ≤ -1 := by exact_mod_cast hk'
+    have h1 : (k : ℝ) * Δ ≤ -Δ := by nlinarith
+    have h2 := hge (-(S + ε / 2))
+    linarith
+
+/-- **Sharp linear drift.** For every deterministic memoryless rule with values in `Δ ℤ`, every
+horizon `T` and every `ε > 0`, some pre-rounding values give an accumulated error of absolute
+value at least `(Δ - ε) T / 2`. -/
+theorem deterministic_drift_sharp (Δ : ℝ) (hΔ : 0 < Δ) (q : ℕ → ℝ → ℝ)
+    (grid : ∀ t x, ∃ m : ℤ, q t x = m * Δ) (T : ℕ) (ε : ℝ) (hε : 0 < ε) :
+    ∃ x : ℕ → ℝ, (Δ - ε) * T / 2 ≤ |∑ t ∈ Finset.range T, (q t (x t) - x t)| := by
+  classical
+  choose xp xm hpm using fun t => defect_spread Δ hΔ (q t) (grid t) ε hε
+  set A := ∑ t ∈ Finset.range T, (q t (xp t) - xp t)
+  set B := ∑ t ∈ Finset.range T, (q t (xm t) - xm t)
+  have hsum : ∑ t ∈ Finset.range T, (Δ - ε) ≤
+      ∑ t ∈ Finset.range T, ((q t (xp t) - xp t) - (q t (xm t) - xm t)) :=
+    Finset.sum_le_sum fun t _ => hpm t
+  rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Finset.sum_sub_distrib] at hsum
+  have hAB : (Δ - ε) * T ≤ A - B := by
+    have : (T : ℝ) * (Δ - ε) = (Δ - ε) * T := mul_comm _ _
+    linarith
+  by_cases hA : (Δ - ε) * T / 2 ≤ A
+  · exact ⟨xp, hA.trans (le_abs_self A)⟩
+  · refine ⟨xm, ?_⟩
+    push Not at hA
+    have hB : B ≤ -((Δ - ε) * T / 2) := by linarith
+    exact le_trans (by linarith) (neg_le_abs B)
+
+/-- Round-to-nearest errs by at most `Δ / 2` per step. -/
+theorem nearest_defect_le (Δ : ℝ) (hΔ : 0 < Δ) (x : ℝ) :
+    |(round (x / Δ) : ℝ) * Δ - x| ≤ Δ / 2 := by
+  have h := abs_sub_round (x / Δ)
+  have hx : (round (x / Δ) : ℝ) * Δ - x = -((x / Δ - round (x / Δ)) * Δ) := by
+    field_simp
+    ring
+  rw [hx, abs_neg, abs_mul, abs_of_pos hΔ]
+  nlinarith [abs_nonneg (x / Δ - round (x / Δ))]
+
+/-- **Tightness.** Round-to-nearest never drifts more than `Δ T / 2`, so the constant of
+`deterministic_drift_sharp` cannot be improved. -/
+theorem nearest_drift_le (Δ : ℝ) (hΔ : 0 < Δ) (x : ℕ → ℝ) (T : ℕ) :
+    |∑ t ∈ Finset.range T, ((round (x t / Δ) : ℝ) * Δ - x t)| ≤ Δ * T / 2 := by
+  calc |∑ t ∈ Finset.range T, ((round (x t / Δ) : ℝ) * Δ - x t)|
+      ≤ ∑ t ∈ Finset.range T, |(round (x t / Δ) : ℝ) * Δ - x t| :=
+        Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ t ∈ Finset.range T, Δ / 2 :=
+        Finset.sum_le_sum fun t _ => nearest_defect_le Δ hΔ (x t)
+    _ = Δ * T / 2 := by
+        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+        ring
 
 end RoundingDrift

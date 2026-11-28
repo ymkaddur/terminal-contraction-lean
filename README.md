@@ -132,7 +132,14 @@ round-to-nearest, any tie-breaking and any deterministic dither sequence (for ex
 | `[L-known]` | The accumulated error $s_T-\sum_t u_t$ is the sum of the local defects $q_t(x_t)-x_t$ with $x_t=s_t+u_t$; every sequence of pre-rounding values is produced by some inputs | `acc_error`, `steer`, `acc_steer`, `realize` |
 | `[L]` | At the half step every such rule makes a defect of size at least $\Delta/2$ | `half_step_defect` |
 | `[L]` | **Linear drift.** For every rule and horizon $T$, pre-rounding values in $\{0,\Delta/2\}$ chosen with knowledge of the rule give an accumulated error of absolute value at least $\Delta T/4$ | `deterministic_drift` |
-| `example` | Round-to-nearest satisfies the hypotheses | `nearest_is_instance` |
+| `[L]` | **Sharp linear drift.** Without assuming $q_t(0)=0$: the defects of a rule with values in $\Delta\mathbb Z$ meet every residue class modulo $\Delta$, so for every $\varepsilon>0$ two defects lie at least $\Delta-\varepsilon$ apart, and some inputs give an accumulated error of absolute value at least $(\Delta-\varepsilon)T/2$. The residue argument was suggested in an independent review of the first version | `defect_spread`, `deterministic_drift_sharp` |
+| `[L-known]` | **Tightness.** Round-to-nearest errs by at most $\Delta/2$ per step and never drifts more than $\Delta T/2$, so the constant $1/2$ is attained | `nearest_defect_le`, `nearest_drift_le` |
+| `example` | Round-to-nearest satisfies the hypotheses of the first version | `nearest_is_instance` |
+
+**Memoryless rules only.** Each $q_t$ sees the step and the current value. Error feedback (sigma-delta modulation,
+compensated summation) keeps an extra exact register of the accumulated defect and stays within $\Delta/2$ at every
+horizon. If that register is itself stored on a grid $\Delta'$, the drift bound returns at scale $\Delta'$: a deterministic
+worst-case guarantee costs the bits of the error register.
 
 **Scope.** This is a worst case over inputs chosen with knowledge of the rule. It does not contradict good average
 behaviour of deterministic dither on particular data. A worst-case bound of order $\sqrt T\,\Delta$ needs defects that form
