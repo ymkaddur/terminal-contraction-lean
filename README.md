@@ -98,3 +98,25 @@ much smaller. Using $\sqrt{\mathrm{visible}(w)}$ instead of $\|w\|$ requires kno
 $I-\bar\Phi\bar\Phi^\top$ with $\bar\Phi=A_T\cdots A_1$. This operator is the reachability Gramian of the ungated steps with input
 gains $\sqrt{\delta_t}\,k_t$. The matrix form of `partition` is $\sum_t\delta_t\,\bar\Phi_{T,t}k_tk_t^\top\bar\Phi_{T,t}^\top+\bar\Phi\bar\Phi^\top=I$,
 where $\bar\Phi_{T,t}=A_T\cdots A_{t+1}$.
+
+## Random probes for the visible reader energy ([`ProbeSketch.lean`](ProbeSketch.lean))
+
+The optimal certificate of `DeltaConservation` needs $\mathrm{visible}(w)=w^\top Gw$ with $G=I-\bar\Phi\bar\Phi^\top$, a
+$d\times d$ operator. A *probe* is one extra state driven causally by the same ungated steps with input
+$\sqrt{\delta_t}\,\xi_t\,k_t$, where the scalars $\xi_t$ are drawn at write time. It costs one state column and needs no
+knowledge of future readers.
+
+| Class | Statement | Lean name |
+|-------|-----------|-----------|
+| `[L]` | **Probe reading.** A probe started at $y_0$ reads $\langle w,y_T\rangle=\langle\bar w,y_0\rangle+\sum_t\sqrt{\delta_t}\,\xi_t\,\langle k_t,A_{t+1}\cdots A_Tw\rangle$, and the squared coefficients sum to $\mathrm{visible}(w)$ when every $\delta_t\ge0$ | `probe_reading`, `weight`, `sqsum_weight` |
+| `[L-known]` | **White expansion.** If the drives have unit second moments and zero cross moments under a finite weighted scenario space, then the mean square of $\sum_t c_t\xi_t$ is $\sum_t c_t^2$ (list and index forms) | `white_expansion`, `mean_dot_orth`, `orthonormal_expansion` |
+| `[L]` | **Probe mean square.** Hence, for white drives, a zero initial probe state and a reader fixed in advance, $\mathbb E\,\langle w,y_T\rangle^2=\mathrm{visible}(w)$ exactly | `probe_mean_square` |
+| `refuted` | **Probes certify only oblivious readers.** In $\mathbb R^n$, fewer than $n$ probe states always leave a unit reader $w$ with $\langle w,y_i\rangle=0$ for every probe, so the probe estimate of its visible energy is $0$. A reader allowed to depend on the probes can therefore defeat any probe sketch with $p<n$ | `exists_reader_orthogonal` |
+
+**Scope.** The Lean statements cover finite scenario spaces, which include Rademacher drives. For Gaussian drives the
+reading of each probe is exactly $N(0,\mathrm{visible}(w))$ for a fixed reader, so the average of $p$ squared readings is
+$\mathrm{visible}(w)\,\chi^2_p/p$. Its lower tail gives a certificate that holds with probability at least $1-\delta$ for each reader
+chosen independently of the probes. That distributional step is standard and is not formalized here. With Rademacher
+drives the mean square is still exact, but the lower tail can be heavy: two equal weights give a zero reading with
+probability $1/2$. The guarantee survives closed-loop use only if the probe randomness never influences what is
+computed. If an abstention decision depends on the probes, later readers can depend on them too.
