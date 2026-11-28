@@ -25,6 +25,21 @@ only the standard axioms `propext`, `Classical.choice` and `Quot.sound`. All of 
 | `[L-known]` | **Sign constraints contract the certificate.** For nonnegative defects the exact supremum is $\delta\lVert w^+\rVert\le\delta\lVert w\rVert$, with strict inequality for $w=(1,-1)$ | `sign_constrained_bound`, `sign_constrained_attained`, `norm2_posPart_le`, `sign_constraint_strict` |
 | `[L]` | **Size accounting.** A causal window of $L$ signed directions plus controls is smaller than a dense $128\times128$ binary64 state **iff** $L\le 63$; at $L=64$ it takes $132616$ B against $131072$ B. The forward generator certificate ($n\times m$) is smaller than an $n\times p$ state iff $m<p$, at every horizon | `window_breakeven`, `window_64_exceeds_dense`, `genCert_smaller` |
 
+## Triangular panel defects
+
+[`PanelResidual.lean`](PanelResidual.lean) proves an affine fold formula,
+the suffix gain of an impulse, and a scalar row contract for a triangular
+solve. The row residual lifts to a defect in the direction of the write.
+For a homogeneous map bounded on the incoming error, the norm of that
+defect bounds its contribution by the absolute scalar residual times the
+key norm. The statements allow zero decay and arbitrary computed impulses.
+The final counterexample distinguishes discounted order from total count.
+
+The fold and the row contract work over real vector spaces. The error
+bound uses a real normed space and a hypothesis on the homogeneous map.
+The verifier checks the algebra separately from properties of a numerical
+backend. Run the default Lake build and `scripts/audit.sh`.
+
 ## Subspaces closed under the evolution ([`InvariantErrorSubspaces.lean`](InvariantErrorSubspaces.lean))
 
 Same recursion with $E_0=D_0$ and arbitrary time-varying $F_j$. A family of subspaces $U_j$ is **closed** if
