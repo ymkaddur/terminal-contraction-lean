@@ -69,3 +69,32 @@ scripts/audit.sh            # compiles each file and checks sorry, warnings and 
 ```
 
 Pin: `leanprover/lean4:v4.33.1`, Mathlib `0df444a` (v4.33.1).
+
+## A conservation law for the gated delta rule ([`DeltaConservation.lean`](DeltaConservation.lean))
+
+A driven step on a real inner product space is $x' = a\,(x-b\langle k,x\rangle k) + b\,r\,k$ with key $k$, gate $a$,
+strength $b$ and scalar drive $r$. Write $A=I-bkk^\top$ for the ungated part and $\delta=b(2-b\|k\|^2)$.
+For **every** real $b$,
+
+$$\|Ax\|^2+\delta\,\langle k,x\rangle^2=\|x\|^2 ,$$
+
+so the ungated step with input gain $\sqrt{\delta}\,k$ is a co-isometry. Run backwards over a history, this splits the
+squared norm of any final reader $w$ exactly into the part $\|\bar w\|^2$ that reaches the initial state
+($\bar w=A_1\cdots A_T w$) and the parts the individual drives can reach. Gates do not enter the split.
+
+| Class | Statement | Lean name |
+|-------|-----------|-----------|
+| `[L-known]` | One step: $A$ is self-adjoint, fixes $k^\perp$, and $\|Ax\|^2+\delta\langle k,x\rangle^2=\|x\|^2$ (no sign condition on $b$) | `ustep_inner_comm`, `ustep_of_orth`, `coisometry` |
+| `[L]` | **Conservation law.** $\|\bar w\|^2+\mathrm{visible}(w)=\|w\|^2$, where $\mathrm{visible}(w)=\sum_t\delta_t\langle k_t,A_{t+1}\cdots A_T w\rangle^2$, for every history and reader | `partition`, `visible_le` |
+| `[L-known]` | Adjoint representation: $\langle w,x_T\rangle=(\prod a)\langle\bar w,x_0\rangle+\mathrm{sens}(w)$, with $\mathrm{sens}$ linear in the drives | `reading_split` |
+| `[L]` | **Certificate.** If $b_t\ge0$ and $2-b_t\|k_t\|^2>0$, then $\lvert\mathrm{sens}(w)\rvert\le\sqrt{\mathrm{visible}(w)}\,\sqrt{E}$, where $E$ is the discounted budget $E'=a^2E+\frac{b}{2-b\|k\|^2}r^2$ started at $0$. Hence $\lvert\langle w,x_T\rangle\rvert\le\lvert\prod a\rvert\,\lvert\langle\bar w,x_0\rangle\rvert+\sqrt{\|w\|^2-\|\bar w\|^2}\,\sqrt E$. The isotropic bound $\|w\|\sqrt E$ is the special case that ignores $\bar w$ | `sens_le`, `reading_error_le`, `sens_le_norm`, `budget_affine` |
+| `[L]` | **The certificate is attained.** For every reader and every control sequence with nonzero gates and nonzero margins, the resonant drives $r_t=(2-b_t\|k_t\|^2)\langle k_t,A_{t+1}\cdots A_Tw\rangle/\prod_{s>t}a_s$ give $\mathrm{sens}=E=\mathrm{visible}$. No certificate that uses only $E$ and the controls can be smaller | `resonate`, `sens_resonant`, `budget_resonant`, `certificate_attained` |
+| `[L]` | **Suffix obstruction.** For a drive-free suffix and any unit $u$ orthogonal to all of its keys, some prefix state of norm at most $B$ makes the omitted reading at least $B\,\lvert\prod a\rvert\,\lvert\langle w,u\rangle\rvert$. With fewer keys than dimensions, a suffix-only certificate on a ball therefore costs at least $B\,\lvert\prod a\rvert\operatorname{dist}(w,\operatorname{span}\{k_t\})$ | `suffix_obstruction`, `back_inner_orth`, `sens_zero_drives` |
+| `example` | A one-step instance on $\mathbb R$ satisfies all hypotheses with positive visible energy | `nonvacuous` |
+
+**Scope.** Real arithmetic only; no floating-point statement is made. The attainment theorem shows that the
+budget certificate is the exact worst case for each reader. On a particular drive sequence the realized error can be
+much smaller. Using $\sqrt{\mathrm{visible}(w)}$ instead of $\|w\|$ requires knowing $\bar w$, that is, the symmetric operator
+$I-\bar\Phi\bar\Phi^\top$ with $\bar\Phi=A_T\cdots A_1$. This operator is the reachability Gramian of the ungated steps with input
+gains $\sqrt{\delta_t}\,k_t$. The matrix form of `partition` is $\sum_t\delta_t\,\bar\Phi_{T,t}k_tk_t^\top\bar\Phi_{T,t}^\top+\bar\Phi\bar\Phi^\top=I$,
+where $\bar\Phi_{T,t}=A_T\cdots A_{t+1}$.
