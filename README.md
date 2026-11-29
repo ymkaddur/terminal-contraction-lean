@@ -165,3 +165,22 @@ independent of $x$ (Schuchman 1964). The errors are therefore mutually independe
 earlier errors. That distributional fact is not formalized here. Plain stochastic rounding under feedback gives only martingale
 differences: the Azuma–Hoeffding inequality of Mathlib then needs conditional sub-Gaussian bounds, which this module does not
 provide. Transitions or readers that depend on the errors are outside the statement.
+
+## Conditional Hoeffding lemma and Azuma tails for rounding errors with feedback ([`RoundingMartingale.lean`](RoundingMartingale.lean))
+
+Stochastic rounding of a state that feeds back into later updates produces errors that are not independent, because the
+value rounded at each step depends on earlier errors. Given the past, each error is still bounded and has conditional mean
+zero. The module uses the conditional expectation kernel and the Azuma–Hoeffding inequality of Mathlib.
+
+| Class | Statement | Lean name |
+|-------|-----------|-----------|
+| `[L]` | **Conditional Hoeffding lemma.** If $X\in[a,b]$ almost surely and $\mathbb E[X\mid m]=0$, then $X$ has a conditionally sub-Gaussian moment-generating function given $m$ with parameter $((b-a)/2)^2$ (standard Borel sample space) | `hasCondSubgaussianMGF_of_mem_Icc_of_condExp_eq_zero` |
+| `[L-known]` | The parameter of $[-\Delta,\Delta]$ is $\Delta^2$ | `symmetric_parameter` |
+| `[L]` | **Azuma tail for rounding errors with feedback.** For errors adapted to a filtration, with values in $[-\Delta,\Delta]$, $\mathbb E[\varepsilon_0]=0$ and $\mathbb E[\varepsilon_{i+1}\mid\mathcal F_i]=0$, every reading with weights fixed in advance satisfies $\mathbb P\big(r\le\sum_{i<n}c_i\varepsilon_i\big)\le\exp\!\big(-r^2/(2\sum_{i<n}c_i^2\Delta^2)\big)$ | `rounding_azuma_tail` |
+
+**Scope.** Stochastic rounding to a grid of step $\Delta$ satisfies the hypotheses: its error lies in $(-\Delta,\Delta)$, and
+given the past it has mean zero. Combined with the adjoint representation of `DitherCertificate.reading_eq_sum`, this
+certifies late readings of a recursively rounded state, taking the scalar errors in the order they are produced. The
+transitions and the reader must be fixed before the rounding coins are drawn. The interval $[-\Delta,\Delta]$ is
+deliberately conservative: given the past the error lies in an interval of length $\Delta$, which would divide the
+parameter by four, but that refinement needs the endpoints to be measurable with respect to the past and is not proved here.
