@@ -187,3 +187,23 @@ end is a function of the value $x$ being rounded, and it has conditional mean ze
 representation of `DitherCertificate.reading_eq_sum`, this certifies late readings of a recursively rounded state,
 taking the scalar errors in the order they are produced. The transitions and the reader must be fixed before the
 rounding coins are drawn.
+
+## Channel-wise gates and decoupled erasure ([`ChannelGateConservation.lean`](ChannelGateConservation.lean))
+
+A step with a channel gate, in the order "gate, then delta update, then write", is $x'=(I-bkk^\top)Gx+b\,r\,k$, where $G$ is a
+linear gate with adjoint $G^\top$. A diagonal gate $\mathrm{Diag}(\alpha)$ with $|\alpha_i|\le1$ is self-adjoint and nonexpansive.
+The backward reader is $\lambda_t=G_t^\top(I-b_tk_tk_t^\top)\lambda_{t+1}$, $\lambda_T=w$.
+
+| Class | Statement | Lean name |
+|-------|-----------|-----------|
+| `[L-known]` | Adjoint representation $\langle w,x_T\rangle=\langle\lambda_0,x_0\rangle+\sum_tb_tr_t\langle k_t,\lambda_{t+1}\rangle$ | `reading_split` |
+| `[L]` | **Three-term conservation law.** $\|\lambda_0\|^2+\sum_t\delta_t\langle k_t,\lambda_{t+1}\rangle^2+\sum_t\mathrm{leak}_t=\|w\|^2$, with $\mathrm{leak}_t=\|(I-b_tk_tk_t^\top)\lambda_{t+1}\|^2-\|\lambda_t\|^2$, which is nonnegative for nonexpansive gates | `partition`, `leak_nonneg`, `visible_le` |
+| `[L]` | **Certificate.** The drive part is at most $\sqrt{\mathrm{visible}(w)}\,\sqrt{\sum_tb_tr_t^2/(2-b_t\|k_t\|^2)}$; the gates act only through the reader, so the budget is not discounted | `sens_le`, `reading_error_le`, `visible_nonneg`, `budget_nonneg` |
+| `[L]` | **Attainment.** The drives $r_t=(2-b_t\|k_t\|^2)\langle k_t,\lambda_{t+1}\rangle$ give equality, with no condition on the gates | `resonate`, `sens_resonant`, `budget_resonant`, `certificate_attained` |
+| `refuted` | **Decoupled erasure defeats every norm.** The steps $I-b\,(e\odot k)k^\top$ with $k=(2,-1)$, $e=(0,1)$ and $k=(1,-2)$, $e=(1,\tfrac14)$, both with $b\|k\|^2=1$, have spectral radius one, yet their product sends $(1,1)$ to $\tfrac65(1,1)$, and one of them already expands the Euclidean norm. For every uniform gate $c$ with $c^2\cdot\tfrac65>1$, no positive homogeneous function makes both gated steps nonexpansive | `E₁_eq`, `E₂_eq`, `decoupled_product_eigen`, `decoupled_step_expands`, `no_common_nonexpansive_norm` |
+
+**Scope.** In the order "gate, then update" the coefficient of each drive and the dissipated quantity use the same
+backward reader, which is what makes the certificate survive arbitrary nonexpansive gates. With scalar gates this
+reproduces the statements of `DeltaConservation` with the gates moved from the budget into the reader. When the erase
+vector differs from the read key, the per-step dissipation can fail, and the counterexample shows that no fixed norm
+(quadratic or not) can certify every admissible sequence of such steps.
