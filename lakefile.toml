@@ -1,6 +1,6 @@
 name = "terminal_contraction"
 version = "0.1.0"
-defaultTargets = ["TerminalContraction", "InvariantErrorSubspaces", "DeltaConservation", "ProbeSketch", "RoundingDrift"]
+defaultTargets = ["TerminalContraction", "InvariantErrorSubspaces", "DeltaConservation", "ProbeSketch", "RoundingDrift", "DitherCertificate"]
 
 [leanOptions]
 autoImplicit = false
@@ -24,3 +24,6 @@ name = "ProbeSketch"
 
 [[lean_lib]]
 name = "RoundingDrift"
+
+[[lean_lib]]
+name = "DitherCertificate"

@@ -145,3 +145,23 @@ worst-case guarantee costs the bits of the error register.
 behaviour of deterministic dither on particular data. A worst-case bound of order $\sqrt T\,\Delta$ needs defects that form
 a martingale difference sequence, as stochastic rounding provides (Connolly, Higham and Mary, SIAM J. Sci. Comput. 2021);
 that probabilistic statement is not formalized here.
+
+## Hoeffding certificates for late readings of propagated rounding errors ([`DitherCertificate.lean`](DitherCertificate.lean))
+
+A state is stored on a grid and every update injects a rounding error. With linear transitions $F_t$ fixed in advance,
+the stored state differs from the exact one by $e_{t+1}=F_te_t+\varepsilon_t$, $e_0=0$. The probabilistic statements use the
+sub-Gaussian library of Mathlib (`ProbabilityTheory.HasSubgaussianMGF`, Hoeffding's lemma and Hoeffding's inequality for
+independent sums).
+
+| Class | Statement | Lean name |
+|-------|-----------|-----------|
+| `[L-known]` | **Adjoint representation.** $w^\top e_T=\sum_{t<T}\sum_i c_{t,i}\,\varepsilon_{t,i}$ with $c_{t,\cdot}=(F_{T-1}\cdots F_{t+1})^\top w$ | `reading_eq_sum`, `back`, `dot_mulVec_eq` |
+| `[L-known]` | **Weighted Hoeffding.** For independent centred errors with values in $[-\Delta/2,\Delta/2]$ and fixed weights, $\mathbb P\big(r\le\sum_i c_i\varepsilon_i\big)\le\exp\!\big(-r^2/(2\sum_i c_i^2\Delta^2/4)\big)$ | `weighted_hoeffding`, `interval_parameter` |
+| `[L]` | **Late-reader tail.** If the injected errors are independent, centred and in $[-\Delta/2,\Delta/2]$, and the transitions and the reader are fixed before the errors are drawn, the late reading of the error obeys the Hoeffding bound whose weights are the backward reader | `reader_tail` |
+
+**When the hypothesis holds.** Independence holds for subtractive dither: at each step and coordinate draw $U$ uniform in $[0,1)$,
+store $m=\lfloor x/\Delta+U\rfloor$ and use $(m-U+\tfrac12)\Delta$ as the value. Its error is uniform on $[-\Delta/2,\Delta/2)$ and
+independent of $x$ (Schuchman 1964). The errors are therefore mutually independent even though each rounded value depends on
+earlier errors. That distributional fact is not formalized here. Plain stochastic rounding under feedback gives only martingale
+differences: the Azuma–Hoeffding inequality of Mathlib then needs conditional sub-Gaussian bounds, which this module does not
+provide. Transitions or readers that depend on the errors are outside the statement.
