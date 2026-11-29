@@ -207,3 +207,26 @@ backward reader, which is what makes the certificate survive arbitrary nonexpans
 reproduces the statements of `DeltaConservation` with the gates moved from the budget into the reader. When the erase
 vector differs from the read key, the per-step dissipation can fail, and the counterexample shows that no fixed norm
 (quadratic or not) can certify every admissible sequence of such steps.
+
+## Near-coupled erasure ([`NearCoupledErasure.lean`](NearCoupledErasure.lean))
+
+A rank-one step that reads along $k$ and erases along $u$, $x\mapsto x-b\langle k,x\rangle u$, is the delta update when
+$u=k$. `ChannelGateConservation` shows that for $u\ne k$ no fixed norm certifies every sequence of such steps. This
+module measures how far a step can expand when $u$ is close to $k$, for instance $u=e\odot k$ with $|e_i-1|\le\eta$, so
+that $\|u-k\|\le\eta\|k\|$. Write $c=b(2-b\|u\|^2)$.
+
+| Class | Statement | Lean name |
+|-------|-----------|-----------|
+| `[L]` | **Exact expansion identity.** $\|x-b\langle k,x\rangle u\|^2=\|x\|^2-c\langle k,x\rangle^2-2b\langle k,x\rangle\langle u-k,x\rangle$ | `erase_sq_eq` |
+| `[L]` | **Second-order bound.** If $c>0$, then $\|x-b\langle k,x\rangle u\|^2\le\bigl(1+b^2\|u-k\|^2/c\bigr)\|x\|^2$ | `erase_sq_le` |
+| `[L]` | **Gated nonexpansiveness.** A scalar gate with $a^2\bigl(1+b^2\|u-k\|^2/c\bigr)\le1$ makes the step nonexpansive | `gated_erase_nonexpansive` |
+| `[L-known]` | With $u=k$ the bound is the nonexpansiveness of the delta update | `coupled_case` |
+| `[L]` | **Sharpness.** On $\mathbb R^2$ take the keys $(1,1)$ and $(1-\eta,1+\eta)$, with $e=(1-\eta,1+\eta)$ and $e=(1+\eta,1-\eta)$ and $b\|k\|^2=1$, so that $\|u-k\|=\eta\|k\|$ for both steps. Their product has the eigenvalue $1+\eta^2(1-\eta^2)/(1+\eta^2)$, and no positive homogeneous function makes both gated steps nonexpansive once $a^2\bigl(1+\eta^2(1-\eta^2)/(1+\eta^2)\bigr)>1$ | `sharp_family_near_coupled`, `sharp_product_eigen`, `sharp_gate_necessary` |
+
+**Scope.** With $b\|k\|^2=1$ and $\|u-k\|\le\eta\|k\|$, the factor in `erase_sq_le` is $\eta^2/(2-b\|u\|^2)$. For the pair
+above, $b\|u\|^2$ is $1+\eta^2$ for the first step and $(1-\eta^2)^2/(1+\eta^2)$ for the second. So $a^2\le1-\eta^2$ makes
+both gated steps nonexpansive in the Euclidean norm, while $a^2\le(1+\eta^2)/(1+2\eta^2-\eta^4)$ is necessary for any
+common nonexpansive norm. Both thresholds are $1-\eta^2+O(\eta^4)$: decoupling the erase vector from the key by $\eta$
+costs a decay of order exactly $\eta^2$. In a numerical search over pairs of steps on $\mathbb R^2$, with free angles and
+free $e\in[1-\eta,1+\eta]^2$, the best two-step product at $\eta=1/80$ has $\rho^{1/2}-1=0.49990\,\eta^2$, against
+$0.49982\,\eta^2$ for the pair above.
