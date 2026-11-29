@@ -1,6 +1,6 @@
 name = "terminal_contraction"
 version = "0.1.0"
-defaultTargets = ["TerminalContraction", "InvariantErrorSubspaces"]
+defaultTargets = ["TerminalContraction", "InvariantErrorSubspaces", "DeltaConservation", "ProbeSketch", "RoundingDrift", "DitherCertificate", "RoundingMartingale", "ChannelGateConservation", "NearCoupledErasure"]
 
 [leanOptions]
 autoImplicit = false
@@ -15,3 +15,24 @@ name = "TerminalContraction"
 
 [[lean_lib]]
 name = "InvariantErrorSubspaces"
+
+[[lean_lib]]
+name = "DeltaConservation"
+
+[[lean_lib]]
+name = "ProbeSketch"
+
+[[lean_lib]]
+name = "RoundingDrift"
+
+[[lean_lib]]
+name = "DitherCertificate"
+
+[[lean_lib]]
+name = "RoundingMartingale"
+
+[[lean_lib]]
+name = "ChannelGateConservation"
+
+[[lean_lib]]
+name = "NearCoupledErasure"
