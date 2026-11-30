@@ -1,0 +1,26 @@
+{
+  "module": "TerminalContraction.ObservableWrites",
+  "root": "TerminalContraction",
+  "compiled_through_root": true,
+  "lean": "Lean (version 4.33.1, x86_64-unknown-linux-gnu, commit 819816b2e0a3bf405af45ae5c7af2491d8f5bee6, Release)",
+  "mathlib": "0df444a360eaa60ab8c11dca51a86af692955474",
+  "sha256": "52ef974897d732b90c847c0acc3735d68de92d15abb19daba5212a58db335eef",
+  "axioms": {
+    "selective_correct": [
+      "propext"
+    ],
+    "future_iff": [
+      "propext"
+    ],
+    "all_continuations": [
+      "propext"
+    ],
+    "price_identity": [
+      "Quot.sound",
+      "propext"
+    ],
+    "lost_write_witness": [
+      "propext"
+    ]
+  }
+}

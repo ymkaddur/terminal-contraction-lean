@@ -1,4 +1,5 @@
 import Mathlib
+import TerminalContraction.ObservableWrites
 
 /-!
 # Terminal contraction of linear error recursions
